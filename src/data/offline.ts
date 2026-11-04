@@ -43,12 +43,18 @@ AsyncStorage.getItem(SYNCED_AT_KEY)
   })
   .catch(() => {});
 
+let savedSyncedAt = 0;
+
 // Returns true when it fired the synced event (the connection just came back).
 export function markOnline(): boolean {
   const wasOffline = state.offline;
   const syncedAt = Date.now();
   setState({ offline: false, syncedAt });
-  AsyncStorage.setItem(SYNCED_AT_KEY, String(syncedAt)).catch(() => {});
+  // Every successful load lands here (5 on Home); the saved time only needs to be about right.
+  if (syncedAt - savedSyncedAt > 60000) {
+    savedSyncedAt = syncedAt;
+    AsyncStorage.setItem(SYNCED_AT_KEY, String(syncedAt)).catch(() => {});
+  }
   if (wasOffline) notifySynced();
   return wasOffline;
 }
@@ -106,6 +112,7 @@ export function writeCache(key: string, value: unknown): void {
 export async function clearCache(): Promise<void> {
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(CACHE_PREFIX) || k === SYNCED_AT_KEY);
   await AsyncStorage.multiRemove(keys);
+  savedSyncedAt = 0;
   setState({ syncedAt: null });
 }
 
