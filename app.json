@@ -16,6 +16,7 @@
         "foregroundImage": "./assets/icon/adaptive-fg.png",
         "backgroundColor": "#0D0D0D"
       },
+      "allowBackup": false,
       "edgeToEdgeEnabled": true,
       "package": "com.anonymous.finance_flow"
     },
