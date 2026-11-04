@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient';
+import { currentUserId, supabase } from '../supabaseClient';
 import type { Category, CategoryKind } from '../types';
 
 export async function listCategories(kind?: CategoryKind): Promise<Category[]> {
@@ -16,9 +16,7 @@ export async function getCategoryById(id: string): Promise<Category | null> {
 }
 
 export async function createCategory(name: string, kind: CategoryKind = 'EXPENSE'): Promise<Category> {
-  const { data: userRes } = await supabase.auth.getUser();
-  const user_id = userRes.user?.id;
-  if (!user_id) throw new Error('Not signed in');
+  const user_id = await currentUserId();
   const { data, error } = await supabase
     .from('categories')
     .insert({ user_id, name, kind, is_system: false })

@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient';
+import { currentUserId, supabase } from '../supabaseClient';
 import type { Budget } from '../types';
 
 export async function listActiveBudgets(): Promise<Budget[]> {
@@ -23,9 +23,7 @@ export interface SetBudgetInput {
 // overall budget when category_id is null) with a new one — matching the
 // archive-then-insert pattern already used by this schema's period rows.
 export async function setBudget(input: SetBudgetInput): Promise<Budget> {
-  const { data: userRes } = await supabase.auth.getUser();
-  const user_id = userRes.user?.id;
-  if (!user_id) throw new Error('Not signed in');
+  const user_id = await currentUserId();
 
   let existing = supabase.from('budgets').select('id').is('archived_at', null);
   existing = input.category_id === null ? existing.is('category_id', null) : existing.eq('category_id', input.category_id);

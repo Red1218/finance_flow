@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient';
+import { currentUserId, supabase } from '../supabaseClient';
 import type { Account, AccountType } from '../types';
 
 export async function listAccounts(): Promise<Account[]> {
@@ -27,9 +27,7 @@ export async function createAccount(input: {
   card_mask?: string | null;
   is_default?: boolean;
 }): Promise<Account> {
-  const { data: userRes } = await supabase.auth.getUser();
-  const user_id = userRes.user?.id;
-  if (!user_id) throw new Error('Not signed in');
+  const user_id = await currentUserId();
   const { data, error } = await supabase
     .from('accounts')
     .insert({ ...input, user_id })
