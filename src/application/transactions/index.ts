@@ -8,7 +8,8 @@ import type { NewTransaction, NewTransferPair, TransactionPatch, TransferPair } 
 import { getAccountById } from '../../data/repositories/accounts';
 import { getCategoryById } from '../../data/repositories/categories';
 import { getPreferences } from '../../data/repositories/preferences';
-import { enqueue, listQueued, markQueuedFailed, removeQueued, type QueuedTransaction } from '../../data/repositories/outbox';
+import { enqueue, listQueued, markQueuedFailed, removeQueued, setQueuedBill, type QueuedTransaction } from '../../data/repositories/outbox';
+import { markBillPaidById } from '../../data/repositories/bills';
 import { getConnection, isNetworkError, markOffline, markOnline, notifySynced, uuid } from '../../data/offline';
 import { TransferPairCorruptError, validateAmount, validateDifferentAccounts } from '../../domain/transactionRules';
 import {
@@ -84,7 +85,7 @@ export async function createTransaction(input: NewTransaction): Promise<Transact
   return queuedRow({ input: withId });
 }
 
-export function queuedRow({ input, error }: QueuedTransaction): Transaction {
+function queuedRow({ input, error }: QueuedTransaction): Transaction {
   return {
     id: input.id,
     user_id: '',
@@ -114,6 +115,10 @@ export async function getQueuedTransactions(filter: repo.TransactionFilter = {})
       return at >= from && at < to && (!search || !!t.description?.toLowerCase().includes(search));
     });
 }
+
+// Offline, marking a bill paid can't reach Supabase either: it happens after
+// the expense paying it uploads.
+export const markBillPaidAfterUpload = setQueuedBill;
 
 // Drops an entry saved offline (e.g. one Supabase refused).
 export const discardQueuedTransaction = removeQueued;
@@ -147,6 +152,7 @@ async function uploadQueued(): Promise<void> {
         continue;
       }
     }
+    if (q.billId) await markBillPaidById(q.billId).catch((e) => console.warn('Could not mark the bill paid', e));
     await removeQueued(q.input.id);
     uploaded = true;
   }

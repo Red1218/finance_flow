@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createTransaction, flushOutbox, getQueuedTransactions } from './index';
+import { createTransaction, flushOutbox, getQueuedTransactions, markBillPaidAfterUpload } from './index';
+import { markBillPaidById } from '../../data/repositories/bills';
 import * as repo from '../../data/repositories/transactions';
 import { getAccountById } from '../../data/repositories/accounts';
 import { getPreferences } from '../../data/repositories/preferences';
@@ -10,6 +11,7 @@ jest.mock('../../data/repositories/transactions', () => ({ createTransaction: je
 jest.mock('../../data/repositories/accounts', () => ({ getAccountById: jest.fn() }));
 jest.mock('../../data/repositories/categories', () => ({ getCategoryById: jest.fn() }));
 jest.mock('../../data/repositories/preferences', () => ({ getPreferences: jest.fn() }));
+jest.mock('../../data/repositories/bills', () => ({ markBillPaidById: jest.fn() }));
 
 const mocked = (fn: unknown) => fn as jest.Mock;
 // What supabase-js returns when the fetch itself fails.
@@ -18,7 +20,7 @@ const input = { accountId: 'acc-1', categoryId: null, type: 'EXPENSE' as const, 
 
 beforeEach(async () => {
   // Not resetAllMocks: that would also wipe the AsyncStorage mock's storage.
-  [repo.createTransaction, getAccountById, getPreferences].forEach((fn) => mocked(fn).mockReset());
+  [repo.createTransaction, getAccountById, getPreferences, markBillPaidById].forEach((fn) => mocked(fn).mockReset());
   await AsyncStorage.clear();
   markOnline();
   mocked(getPreferences).mockResolvedValue({ decimal_precision: 2 });
@@ -85,4 +87,15 @@ it('stops at a connection failure and marks a refused entry without blocking the
   ]);
   expect(left[0].input.id).toBe(refused.id);
   expect(getConnection().offline).toBe(true);
+});
+
+it('marks a bill paid only after the offline expense paying it uploads', async () => {
+  mocked(getPreferences).mockRejectedValueOnce(offline);
+  const row = await createTransaction(input);
+  await markBillPaidAfterUpload(row.id, 'bill-1');
+  expect(markBillPaidById).not.toHaveBeenCalled();
+  mocked(markBillPaidById).mockResolvedValue({});
+  await flushOutbox();
+  expect(markBillPaidById).toHaveBeenCalledWith('bill-1');
+  expect(await listQueued()).toEqual([]);
 });

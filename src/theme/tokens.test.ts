@@ -1,4 +1,4 @@
-import { applyTheme, colors, currentTheme, DEFAULT_THEME, isThemeId, palettes, themed, withAlpha } from './tokens';
+import { applyTheme, colors, DEFAULT_THEME, isThemeId, palettes, themed, withAlpha } from './tokens';
 
 afterEach(() => applyTheme(DEFAULT_THEME));
 
@@ -7,7 +7,6 @@ describe('themes', () => {
     applyTheme('paper');
     expect(colors.bg).toBe(palettes.paper.bg);
     expect(colors.accent).toBe(palettes.paper.accent);
-    expect(currentTheme()).toBe('paper');
   });
 
   it('themed styles rebuild after a theme change, once', () => {

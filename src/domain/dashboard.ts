@@ -12,7 +12,7 @@ export function dailyAllowance(leftToSpend: number, daysLeftInclusive: number): 
   return Math.max(0, leftToSpend) / daysLeftInclusive;
 }
 
-export function dayLabel(iso: string, today: Date = new Date()): string {
+function dayLabel(iso: string, today: Date = new Date()): string {
   const d = new Date(iso);
   const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diffDays = Math.round((startOfDay(today) - startOfDay(d)) / 86400000);

@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient';
+import { currentUserId, supabase } from '../supabaseClient';
 import type { Transaction, TransactionType } from '../types';
 import { ArchivedAccountError, PersistenceError, UnauthorizedError } from '../../application/transactions/errors';
 import { InvalidAmountError, SameAccountTransferError, TransferPairCorruptError, isValidTransferPair } from '../../domain/transactionRules';
@@ -74,10 +74,7 @@ export async function getTransaction(id: string): Promise<Transaction | null> {
 }
 
 export async function createTransaction(input: NewTransaction): Promise<Transaction> {
-  const { data: userRes, error: userError } = await supabase.auth.getUser();
-  if (userError) throw userError;
-  const user_id = userRes.user?.id;
-  if (!user_id) throw new Error('Not signed in');
+  const user_id = await currentUserId();
   const { data, error } = await supabase
     .from('transactions')
     .insert({

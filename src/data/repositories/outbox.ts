@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { NewTransaction } from './transactions';
 import { setQueuedCount } from '../offline';
+import { serialized } from '../serialized';
 
 const STORAGE_KEY = 'financeflow.outbox';
 
@@ -9,6 +10,8 @@ const STORAGE_KEY = 'financeflow.outbox';
 // recognised as already done on the next try.
 export interface QueuedTransaction {
   input: NewTransaction & { id: string; occurredAt: string };
+  // A bill this expense pays: marked paid once the expense has uploaded.
+  billId?: string;
   // Set when Supabase refused it (not a connection problem); it is no
   // longer retried and waits for the user to discard it.
   error?: string;
@@ -35,18 +38,24 @@ export async function listQueued(): Promise<QueuedTransaction[]> {
   return items;
 }
 
-export async function enqueue(input: QueuedTransaction['input']): Promise<void> {
-  await writeAll([...(await readAll()).filter((q) => q.input.id !== input.id), { input }]);
+const update = serialized(readAll, writeAll);
+
+export function enqueue(input: QueuedTransaction['input']): Promise<void> {
+  return update((items) => [...items.filter((q) => q.input.id !== input.id), { input }]);
 }
 
-export async function removeQueued(id: string): Promise<void> {
-  await writeAll((await readAll()).filter((q) => q.input.id !== id));
+export function removeQueued(id: string): Promise<void> {
+  return update((items) => items.filter((q) => q.input.id !== id));
 }
 
-export async function markQueuedFailed(id: string, error: string): Promise<void> {
-  await writeAll((await readAll()).map((q) => (q.input.id === id ? { ...q, error } : q)));
+export function markQueuedFailed(id: string, error: string): Promise<void> {
+  return update((items) => items.map((q) => (q.input.id === id ? { ...q, error } : q)));
 }
 
-export async function clearQueued(): Promise<void> {
-  await writeAll([]);
+export function setQueuedBill(id: string, billId: string): Promise<void> {
+  return update((items) => items.map((q) => (q.input.id === id ? { ...q, billId } : q)));
+}
+
+export function clearQueued(): Promise<void> {
+  return update(() => []);
 }

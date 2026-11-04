@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccounts, useCategories, usePreferences, useRecentExpenses } from '../../src/hooks/queries';
 import { getCurrencyMeta } from '../../src/domain/money';
-import { createTransaction, createTransfer } from '../../src/application/transactions';
+import { createTransaction, createTransfer, markBillPaidAfterUpload } from '../../src/application/transactions';
 import { removeDetection } from '../../src/data/repositories/pendingDetections';
 import { markBillPaidById } from '../../src/data/repositories/bills';
 import { checkBudgetAlerts } from '../../src/notifications/checkBudgetAlerts';
@@ -132,6 +132,8 @@ export default function NewTransaction() {
     setError(null);
     try {
       const occurredAt = combineLocalDateWithCurrentTime(pickedDate);
+      // Set when the expense was saved offline: the bill is marked paid once it uploads.
+      let queuedId: string | null = null;
       if (kind === 'Transfer') {
         await createTransfer({
           fromAccountId: accountId!,
@@ -153,11 +155,12 @@ export default function NewTransaction() {
         // Fire-and-forget: checkBudgetAlerts never rejects, and per the design
         // spec the check must not block the save it's piggybacking on.
         checkBudgetAlerts(created);
+        if (created.pending) queuedId = created.id;
       }
       // Same isolation as the detection cleanup below: the expense is saved.
       if (params.billId) {
         try {
-          await markBillPaidById(params.billId);
+          await (queuedId ? markBillPaidAfterUpload(queuedId, params.billId) : markBillPaidById(params.billId));
         } catch (e) {
           console.warn('Could not mark the bill paid', e);
         }

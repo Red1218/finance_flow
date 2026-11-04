@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient';
+import { currentUserId, supabase } from '../supabaseClient';
 import type { Bill } from '../types';
 import { firstDueDate, moveDueDay, nextDueAfterPaid } from '../../domain/bills';
 
@@ -20,9 +20,7 @@ export async function listBills(): Promise<Bill[]> {
 }
 
 export async function createBill(input: BillInput, today: Date = new Date()): Promise<Bill> {
-  const { data: userRes } = await supabase.auth.getUser();
-  const user_id = userRes.user?.id;
-  if (!user_id) throw new Error('Not signed in');
+  const user_id = await currentUserId();
   const { data, error } = await supabase
     .from('recurring_items')
     .insert({ ...input, user_id, next_due_date: firstDueDate(input.due_day, today) })

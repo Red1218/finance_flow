@@ -39,3 +39,13 @@ export const supabase = createClient(url, anonKey, {
     flowType: 'pkce',
   },
 });
+
+// The signed-in user's id, read from the saved session with no network call.
+// Writes stay safe: Supabase's row rules only accept the caller's own user_id.
+export async function currentUserId(): Promise<string> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  const id = data.session?.user.id;
+  if (!id) throw new Error('Not signed in');
+  return id;
+}

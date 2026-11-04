@@ -40,18 +40,12 @@ export function isThemeId(id: unknown): id is ThemeId {
 const { name: _name, dark: _dark, ...initial } = palettes[DEFAULT_THEME];
 export const colors: Omit<Palette, 'name' | 'dark'> = { ...initial };
 
-let activeTheme: ThemeId = DEFAULT_THEME;
 let version = 0;
 
 export function applyTheme(id: ThemeId) {
   const { name: _n, dark: _d, ...p } = palettes[id];
   Object.assign(colors, p);
-  activeTheme = id;
   version++;
-}
-
-export function currentTheme(): ThemeId {
-  return activeTheme;
 }
 
 // Wraps a stylesheet factory so `styles.x` always reflects the active theme:

@@ -26,6 +26,7 @@ jest.mock('../../data/repositories/transactions', () => ({
 jest.mock('../../data/repositories/accounts', () => ({ getAccountById: jest.fn() }));
 jest.mock('../../data/repositories/categories', () => ({ getCategoryById: jest.fn() }));
 jest.mock('../../data/repositories/preferences', () => ({ getPreferences: jest.fn() }));
+jest.mock('../../data/repositories/bills', () => ({ markBillPaidById: jest.fn() }));
 
 const mocked = <T extends (...args: any[]) => any>(fn: T) => fn as unknown as jest.Mock;
 const activeAccount = (id: string) => ({ id, user_id: 'u1', archived_at: null });
