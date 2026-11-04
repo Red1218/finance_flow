@@ -10,6 +10,8 @@ const STORAGE_KEY = 'financeflow.outbox';
 // recognised as already done on the next try.
 export interface QueuedTransaction {
   input: NewTransaction & { id: string; occurredAt: string };
+  // A bill this expense pays: marked paid once the expense has uploaded.
+  billId?: string;
   // Set when Supabase refused it (not a connection problem); it is no
   // longer retried and waits for the user to discard it.
   error?: string;
@@ -48,6 +50,10 @@ export function removeQueued(id: string): Promise<void> {
 
 export function markQueuedFailed(id: string, error: string): Promise<void> {
   return update((items) => items.map((q) => (q.input.id === id ? { ...q, error } : q)));
+}
+
+export function setQueuedBill(id: string, billId: string): Promise<void> {
+  return update((items) => items.map((q) => (q.input.id === id ? { ...q, billId } : q)));
 }
 
 export function clearQueued(): Promise<void> {
