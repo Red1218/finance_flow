@@ -10,6 +10,13 @@ async function handleRawSms(event: RawSmsEvent): Promise<void> {
   if (parsed) await addDetection(parsed);
 }
 
+// The native receiver queues every bank SMS before it emits it live, so a
+// live SMS is handled by draining the queue. Handling only the live event left
+// it queued, and it came back on the next start after being saved or dismissed.
+async function drainAndDetect(): Promise<void> {
+  for (const event of await drainQueuedSms()) await handleRawSms(event);
+}
+
 export function useSmsDetectionBootstrap(): void {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -26,14 +33,13 @@ export function useSmsDetectionBootstrap(): void {
       // Subscribe first, and keep the drain in its own try/catch: a corrupted
       // native queue must not also cost us live messages for the rest of the
       // session.
-      unsubscribe = subscribeToLiveSms((event) => {
-        handleRawSms(event).catch((e) => console.warn('SMS detection: handling live message failed', e));
+      unsubscribe = subscribeToLiveSms(() => {
+        drainAndDetect().catch((e) => console.warn('SMS detection: handling live message failed', e));
       });
       if (cancelled) return;
 
       try {
-        const queued = await drainQueuedSms();
-        for (const event of queued) await handleRawSms(event);
+        await drainAndDetect();
       } catch (e) {
         console.warn('SMS detection: draining the queued messages failed', e);
       }

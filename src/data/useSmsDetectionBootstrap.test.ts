@@ -44,16 +44,21 @@ describe('useSmsDetectionBootstrap', () => {
     expect(subscribeToLiveSms).not.toHaveBeenCalled();
   });
 
-  it('subscribes to live events and adds a detection when one arrives', async () => {
+  // A live SMS is already in the native queue, so it is handled by draining —
+  // otherwise it stays queued and comes back on the next start after being
+  // saved or dismissed.
+  it('drains the native queue when a live SMS arrives, so it is not handled again on the next start', async () => {
     let liveHandler: (e: typeof rawEvent) => void = () => {};
     (subscribeToLiveSms as jest.Mock).mockImplementation((cb) => {
       liveHandler = cb;
       return jest.fn();
     });
     renderHook(() => useSmsDetectionBootstrap());
-    await waitFor(() => expect(subscribeToLiveSms).toHaveBeenCalled());
+    await waitFor(() => expect(drainQueuedSms).toHaveBeenCalledTimes(1));
+    (drainQueuedSms as jest.Mock).mockResolvedValueOnce([rawEvent]);
     liveHandler(rawEvent);
-    await waitFor(() => expect(addDetection).toHaveBeenCalled());
+    await waitFor(() => expect(drainQueuedSms).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(addDetection).toHaveBeenCalledWith({ dedupKey: 'KOTAKB:1', merchant: 'x' }));
   });
 
   // The Settings toggle's local mirror is the kill switch — the Supabase
