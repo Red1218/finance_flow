@@ -1,5 +1,36 @@
 {
   "enabledPlugins": {
-    "expo@claude-plugins-official": true
+    "expo@claude-plugins-official": true,
+    "postman@claude-plugins-official": false,
+    "frontend-design@claude-plugins-official": false,
+    "hallmark@hallmark": false,
+    "andrej-karpathy-skills@karpathy-skills": false
+  },
+  "permissions": {
+    "allow": [
+      "Bash(adb exec-out screencap *)",
+      "Bash(adb shell dumpsys *)",
+      "Bash(adb devices)",
+      "Bash(adb devices *)",
+      "Bash(adb logcat -d *)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npm run typecheck)",
+      "Bash(npx eslint app src --quiet)",
+      "Bash(npx jest)",
+      "Bash(npx eas-cli update:list *)",
+      "mcp__Claude_Browser__find",
+      "mcp__Claude_Browser__read_console_messages",
+      "mcp__Claude_Browser__get_page_text",
+      "mcp__Claude_Browser__read_page",
+      "mcp__Claude_Browser__preview_logs",
+      "mcp__Claude_Browser__read_network_requests",
+      "mcp__286223d3-c909-48a5-ba65-08739217ec80__query_logs",
+      "mcp__286223d3-c909-48a5-ba65-08739217ec80__list_tables",
+      "mcp__286223d3-c909-48a5-ba65-08739217ec80__list_edge_functions",
+      "mcp__286223d3-c909-48a5-ba65-08739217ec80__get_project",
+      "mcp__ccd_session_mgmt__list_sessions",
+      "mcp__ccd_session_mgmt__list_events",
+      "mcp__ccd_pr__get_status"
+    ]
   }
 }
