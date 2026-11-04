@@ -52,6 +52,10 @@ export async function removeDetection(id: string): Promise<void> {
   await writeAll(existing.filter((d) => d.id !== id));
 }
 
+export async function clearDetections(): Promise<void> {
+  await writeAll([]);
+}
+
 export async function markNotTransfer(ids: string[]): Promise<void> {
   const marked = new Set(ids);
   const existing = await readAll();

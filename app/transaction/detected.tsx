@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Alert, View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { listDetections, markNotTransfer, removeDetection, type PendingDetection } from '../../src/data/repositories/pendingDetections';
+import { clearDetections, listDetections, markNotTransfer, removeDetection, type PendingDetection } from '../../src/data/repositories/pendingDetections';
 import { pairTransfers } from '../../src/domain/transferPairs';
 import { isCardPayment, matchDetectionToAccount, matchPayingAccount } from '../../src/domain/smsDetection';
 import { createTransaction } from '../../src/application/transactions';
@@ -68,6 +68,13 @@ export default function DetectedScreen() {
     setSelectedIds(new Set());
     setAssignError(null);
   };
+
+  // Drops every waiting SMS draft; saved transactions are untouched.
+  const confirmClearAll = () =>
+    Alert.alert('Clear all detected?', `${items.length} waiting ${items.length === 1 ? 'entry' : 'entries'} will be removed. Saved transactions stay.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Clear all', style: 'destructive', onPress: () => clearDetections().then(detections.refetch) },
+    ]);
 
   const handleDismiss = async (id: string) => {
     await removeDetection(id);
@@ -235,9 +242,16 @@ export default function DetectedScreen() {
             </Pressable>
           </View>
         ) : (
-          <Pressable onPress={() => router.back()}>
-            <Text style={styles.link}>Done</Text>
-          </Pressable>
+          <View style={styles.selectActions}>
+            {items.length > 0 && (
+              <Pressable onPress={confirmClearAll}>
+                <Text style={styles.link}>Clear all</Text>
+              </Pressable>
+            )}
+            <Pressable onPress={() => router.back()}>
+              <Text style={styles.link}>Done</Text>
+            </Pressable>
+          </View>
         )}
       </View>
 
