@@ -85,7 +85,7 @@ export async function createTransaction(input: NewTransaction): Promise<Transact
   return queuedRow({ input: withId });
 }
 
-export function queuedRow({ input, error }: QueuedTransaction): Transaction {
+function queuedRow({ input, error }: QueuedTransaction): Transaction {
   return {
     id: input.id,
     user_id: '',
