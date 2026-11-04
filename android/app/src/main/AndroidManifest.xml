@@ -1,12 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET"/>
-  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
-  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
-  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
-  <!-- RECEIVE_SMS only. SmsReceiver reads PDUs straight off the SMS_RECEIVED
-       intent (Telephony.Sms.Intents.getMessagesFromIntent), never the
-       content://sms provider, so READ_SMS (full inbox history) buys nothing. -->
+  <!-- RECEIVE_SMS: SmsReceiver reads PDUs straight off the SMS_RECEIVED intent.
+       READ_SMS: only for Settings → Import past bank SMS, asked for on that tap. -->
   <uses-permission android:name="android.permission.RECEIVE_SMS"/>
   <uses-permission android:name="android.permission.READ_SMS"/>
   <!-- expo-notifications: POST_NOTIFICATIONS is required to show any
