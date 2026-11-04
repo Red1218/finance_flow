@@ -18,6 +18,13 @@ beforeEach(async () => {
 });
 
 describe('pendingDetections', () => {
+  it('keeps both changes when an SMS arrives while another is being dismissed', async () => {
+    await addDetections([sample]);
+    const other = { ...sample, dedupKey: 'AXISBK:2' };
+    await Promise.all([removeDetection(sample.dedupKey), addDetection(other)]);
+    expect((await listDetections()).map((d) => d.id)).toEqual(['AXISBK:2']);
+  });
+
   it('marks detections as "not a transfer" and keeps them queued', async () => {
     const other = { ...sample, dedupKey: 'AXISBK:2' };
     await addDetections([sample, other]);

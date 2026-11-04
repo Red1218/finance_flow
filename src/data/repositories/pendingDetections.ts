@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ParsedTransaction } from '../../domain/smsParsers/types';
+import { serialized } from '../serialized';
 
 const STORAGE_KEY = 'financeflow.pendingSmsDetections';
 
@@ -26,38 +27,39 @@ async function writeAll(items: PendingDetection[]): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 }
 
+const update = serialized(readAll, writeAll);
+
 export async function addDetection(detection: ParsedTransaction): Promise<void> {
   await addDetections([detection]);
 }
 
 // One read and one write for any number of detections (the SMS import can
 // queue hundreds); duplicates of queued items are skipped.
-export async function addDetections(detections: ParsedTransaction[]): Promise<void> {
-  const existing = await readAll();
-  const ids = new Set(existing.map((d) => d.id));
-  for (const detection of detections) {
-    if (ids.has(detection.dedupKey)) continue;
-    ids.add(detection.dedupKey);
-    existing.push({ ...detection, id: detection.dedupKey });
-  }
-  await writeAll(existing);
+export function addDetections(detections: ParsedTransaction[]): Promise<void> {
+  return update((existing) => {
+    const ids = new Set(existing.map((d) => d.id));
+    for (const detection of detections) {
+      if (ids.has(detection.dedupKey)) continue;
+      ids.add(detection.dedupKey);
+      existing.push({ ...detection, id: detection.dedupKey });
+    }
+    return existing;
+  });
 }
 
 export async function listDetections(): Promise<PendingDetection[]> {
   return readAll();
 }
 
-export async function removeDetection(id: string): Promise<void> {
-  const existing = await readAll();
-  await writeAll(existing.filter((d) => d.id !== id));
+export function removeDetection(id: string): Promise<void> {
+  return update((existing) => existing.filter((d) => d.id !== id));
 }
 
-export async function clearDetections(): Promise<void> {
-  await writeAll([]);
+export function clearDetections(): Promise<void> {
+  return update(() => []);
 }
 
-export async function markNotTransfer(ids: string[]): Promise<void> {
+export function markNotTransfer(ids: string[]): Promise<void> {
   const marked = new Set(ids);
-  const existing = await readAll();
-  await writeAll(existing.map((d) => (marked.has(d.id) ? { ...d, notTransfer: true } : d)));
+  return update((existing) => existing.map((d) => (marked.has(d.id) ? { ...d, notTransfer: true } : d)));
 }
