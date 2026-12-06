@@ -7,6 +7,7 @@ export interface BillInput {
   amount: number;
   due_day: number;
   payments_left: number | null; // null = every month, no end
+  account_id: string | null; // the bank/card it's paid from
 }
 
 export async function listBills(): Promise<Bill[]> {

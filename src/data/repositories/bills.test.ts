@@ -27,12 +27,12 @@ describe('updateBill', () => {
   });
 
   it('keeps next_due_date when the due day is unchanged', async () => {
-    await updateBill(bill, { name: 'Rent', amount: 120, due_day: 20, payments_left: null });
+    await updateBill(bill, { name: 'Rent', amount: 120, due_day: 20, payments_left: null, account_id: null });
     expect(payload?.next_due_date).toBe('2026-11-20');
   });
 
   it('moves next_due_date when the due day changes', async () => {
-    await updateBill(bill, { name: 'Rent', amount: 100, due_day: 5, payments_left: null });
+    await updateBill(bill, { name: 'Rent', amount: 100, due_day: 5, payments_left: null, account_id: null });
     expect(payload?.next_due_date).toBe('2026-11-05');
   });
 });

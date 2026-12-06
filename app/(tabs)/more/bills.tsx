@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useBills, usePreferences } from '../../../src/hooks/queries';
+import { useAccounts, useBills, usePreferences } from '../../../src/hooks/queries';
 import { firstLoad } from '../../../src/hooks/useLiveQuery';
 import { archiveBill, createBill, markBillPaid, restoreBillDueDate, updateBill, type BillInput } from '../../../src/data/repositories/bills';
 import type { Bill } from '../../../src/data/types';
 import { daysUntil, dueLabel, shortDate } from '../../../src/domain/bills';
 import { formatCurrency, toNumber } from '../../../src/domain/money';
-import { Button, Input, K, Muted, Rise, Seg } from '../../../src/ui/primitives';
+import { accountLabel } from '../../../src/domain/transactionView';
+import { Button, Chip, Input, K, Muted, Rise, Seg } from '../../../src/ui/primitives';
 import { Confetti, Ring, Shake, Skeleton, Stamp } from '../../../src/ui/motion';
 import { FormModal } from '../../../src/ui/FormModal';
 import { caps, colors, fonts, spacing, themed } from '../../../src/theme/tokens';
@@ -18,6 +19,8 @@ const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.mess
 export default function Bills() {
   const { session } = useAuth();
   const bills = useBills();
+  const accounts = useAccounts();
+  const accountName = (id: string | null) => accountLabel(accounts.data?.find((a) => a.id === id));
   const prefs = usePreferences();
   const currencyCode = prefs.data?.currency_code ?? 'INR';
   const { ready, error } = firstLoad(bills);
@@ -31,6 +34,7 @@ export default function Bills() {
   const [dueDay, setDueDay] = useState('');
   const [repeats, setRepeats] = useState<'monthly' | 'fixed'>('monthly');
   const [payments, setPayments] = useState('');
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -49,6 +53,7 @@ export default function Bills() {
     setDueDay(bill ? String(bill.due_day) : '');
     setRepeats(bill?.payments_left ? 'fixed' : 'monthly');
     setPayments(bill?.payments_left ? String(bill.payments_left) : '');
+    setAccountId(bill?.account_id ?? null);
     setConfirmDelete(false);
     setFormError(null);
     setFormOpen(true);
@@ -60,7 +65,7 @@ export default function Bills() {
     const count = repeats === 'fixed' ? Number(payments) : null;
     if (!name.trim() || !(value > 0) || !Number.isInteger(day) || day < 1 || day > 31) return null;
     if (count !== null && (!Number.isInteger(count) || count < 1)) return null;
-    return { name: name.trim(), amount: value, due_day: day, payments_left: count };
+    return { name: name.trim(), amount: value, due_day: day, payments_left: count, account_id: accountId };
   };
 
   const save = async () => {
@@ -189,6 +194,7 @@ export default function Bills() {
                       <Text style={[styles.rowMeta, days < 0 && styles.overdue]}>
                         {formatCurrency(toNumber(b.amount), currencyCode)} · {dueLabel(days)}
                         {b.payments_left ? ` · ${b.payments_left} left` : ''}
+                        {b.account_id && accountName(b.account_id) ? ` · ${accountName(b.account_id)}` : ''}
                       </Text>
                     </View>
                     <Button title="Paid" variant={soon ? 'primary' : 'secondary'} onPress={() => pay(b)} loading={payingId === b.id} />
@@ -224,6 +230,13 @@ export default function Bills() {
             <Input value={payments} onChangeText={setPayments} placeholder="Payments" keyboardType="number-pad" maxLength={2} style={styles.field} />
           </>
         )}
+        <K>Paid from</K>
+        <View style={[styles.field, styles.chips]}>
+          <Chip label="Not set" active={accountId === null} onPress={() => setAccountId(null)} />
+          {(accounts.data ?? []).map((a) => (
+            <Chip key={a.id} label={accountLabel(a)} active={accountId === a.id} onPress={() => setAccountId(a.id)} />
+          ))}
+        </View>
         {formError && (
           <Shake trigger={formError}>
             <Text style={styles.error}>{formError}</Text>
@@ -276,6 +289,7 @@ const styles = themed(() =>
     undoLine: { fontFamily: fonts.bold, fontSize: 13, color: colors.muted },
     undoLink: { fontFamily: fonts.heading, color: colors.accent },
     field: { marginTop: 6, marginBottom: spacing.s2 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     error: { fontFamily: fonts.body, fontSize: 13, color: colors.accent, marginTop: spacing.s2 },
     formActions: { marginTop: spacing.s3, gap: spacing.s2 },
     confirm: { marginTop: spacing.s3, padding: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accent },

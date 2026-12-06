@@ -10,6 +10,7 @@ const pending: Query = { data: null, loading: true, error: null, refetch: jest.f
 let mockBills: Query = pending;
 jest.mock('../../hooks/queries', () => ({
   useBills: () => mockBills,
+  useAccounts: () => loaded([{ id: 'acc-kotak', name: 'Kotak', mask: '8721' }]),
   usePreferences: () => loaded({ currency_code: 'INR' }),
 }));
 // Factory mock: the real module imports supabaseClient.ts, which throws without env vars.
@@ -96,7 +97,7 @@ describe('Bills screen', () => {
     fireEvent.changeText(screen.getByPlaceholderText('Amount'), '15000');
     fireEvent.changeText(screen.getByPlaceholderText('Day (1–31)'), '5');
     await userEvent.press(screen.getByText('Save bill'));
-    expect(createBill).toHaveBeenCalledWith({ name: 'Rent', amount: 15000, due_day: 5, payments_left: null });
+    expect(createBill).toHaveBeenCalledWith({ name: 'Rent', amount: 15000, due_day: 5, payments_left: null, account_id: null });
   });
 
   it('adds a bill that stops after a set number of payments', async () => {
@@ -109,7 +110,20 @@ describe('Bills screen', () => {
     await userEvent.press(screen.getByText('Set number of months'));
     fireEvent.changeText(screen.getByPlaceholderText('Payments'), '2');
     await userEvent.press(screen.getByText('Save bill'));
-    expect(createBill).toHaveBeenCalledWith({ name: 'Laptop EMI', amount: 5000, due_day: 10, payments_left: 2 });
+    expect(createBill).toHaveBeenCalledWith({ name: 'Laptop EMI', amount: 5000, due_day: 10, payments_left: 2, account_id: null });
+  });
+
+  it('saves the bank a bill is paid from and shows it on the row', async () => {
+    mockBills = loaded([{ ...bill('b1', 'Fibe', 3875, inDays(3)), account_id: 'acc-kotak' }]);
+    render(<Bills />);
+    expect(screen.getByText(/Kotak ••8721/)).toBeTruthy();
+    await userEvent.press(screen.getByText('Add bill'));
+    fireEvent.changeText(screen.getByPlaceholderText('Rent'), 'Hinduja');
+    fireEvent.changeText(screen.getByPlaceholderText('Amount'), '4605');
+    fireEvent.changeText(screen.getByPlaceholderText('Day (1–31)'), '5');
+    await userEvent.press(screen.getAllByText('Kotak ••8721').at(-1)!);
+    await userEvent.press(screen.getByText('Save bill'));
+    expect(createBill).toHaveBeenCalledWith({ name: 'Hinduja', amount: 4605, due_day: 5, payments_left: null, account_id: 'acc-kotak' });
   });
 
   it('will not save a set-length bill without a payment count', async () => {
