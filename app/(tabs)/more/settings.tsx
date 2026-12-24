@@ -9,6 +9,7 @@ import { showSaveError } from '../../../src/ui/showSaveError';
 import { getConnection } from '../../../src/data/offline';
 import { requestSmsPermission, requestReadSmsPermission } from '../../../src/data/native/smsListener';
 import { importPastSms } from '../../../src/data/importPastSms';
+import { listDetections } from '../../../src/data/repositories/pendingDetections';
 import { setSmsDetectionEnabled } from '../../../src/data/smsDetectionEnabled';
 import { requestNotificationPermission, checkNotificationPermission } from '../../../src/data/native/notificationPermission';
 import { scheduleDailyReminder, cancelDailyReminder } from '../../../src/notifications/dailyReminder';
@@ -28,11 +29,16 @@ export default function Settings() {
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<string | null>(null);
 
-  // Entries saved offline are wiped on sign-out, so say so first.
-  const confirmSignOut = () => {
+  // Unsent entries and detected SMS are wiped on sign-out, so say so first.
+  const confirmSignOut = async () => {
     const { queued } = getConnection();
-    if (queued === 0) return signOut();
-    Alert.alert('Sign out?', `${queued} ${queued === 1 ? 'entry has' : 'entries have'} not uploaded yet and will be lost.`, [
+    const detected = (await listDetections()).length;
+    const lost = [
+      queued > 0 && `${queued} ${queued === 1 ? 'entry has' : 'entries have'} not uploaded yet and will be lost.`,
+      detected > 0 && `${detected} detected ${detected === 1 ? 'transaction' : 'transactions'} you haven't reviewed will be removed.`,
+    ].filter(Boolean);
+    if (lost.length === 0) return signOut();
+    Alert.alert('Sign out?', lost.join('\n\n'), [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: signOut },
     ]);
