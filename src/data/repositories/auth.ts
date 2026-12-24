@@ -47,6 +47,11 @@ export async function readSavedSession(): Promise<Session | null> {
 
 export async function signOutUser(): Promise<void> {
   const { error } = await supabase.auth.signOut();
+  if (error && isNetworkError(error)) {
+    // Offline, supabase-js can return before dropping the saved session.
+    await AsyncStorage.removeItem(AUTH_STORAGE_KEY);
+    return;
+  }
   if (error) throw error;
 }
 

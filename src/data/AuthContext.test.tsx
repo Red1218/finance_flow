@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, Pressable } from 'react-native';
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthProvider, useAuth } from './AuthContext';
 
 const mockGetExistingSession = jest.fn();
@@ -211,7 +212,10 @@ describe('AuthProvider credential orchestration', () => {
     await act(async () => authStateCallback?.('INITIAL_SESSION', fakeSession('u1')));
     await waitFor(() => expect(screen.getByText('status:authenticated')).toBeTruthy());
 
+    await AsyncStorage.multiSet([['financeflow.pendingSmsDetections', '[{"id":"x"}]'], ['financeflow.cache.accounts', '[1]']]);
     await act(async () => userEventClick('signout'));
+    expect(await AsyncStorage.getItem('financeflow.pendingSmsDetections')).toBe('[]');
+    expect(await AsyncStorage.getItem('financeflow.cache.accounts')).toBeNull();
     expect(mockSignOutUser).toHaveBeenCalled();
     expect(screen.getByText('status:signedOut')).toBeTruthy();
     expect(screen.getByText('session:null')).toBeTruthy();

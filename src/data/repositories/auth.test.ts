@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   signUp,
   verifySignupOtp,
@@ -24,6 +25,7 @@ import {
 } from './authErrors';
 
 jest.mock('../supabaseClient', () => ({
+  AUTH_STORAGE_KEY: 'sb-test-auth-token',
   supabase: {
     auth: {
       signUp: jest.fn(),
@@ -239,6 +241,13 @@ describe('getExistingSession', () => {
 
 describe('signOutUser', () => {
   beforeEach(() => jest.clearAllMocks());
+
+  it('signs out offline too, dropping the saved session', async () => {
+    await AsyncStorage.setItem('sb-test-auth-token', '{}');
+    (supabase.auth.signOut as jest.Mock).mockResolvedValue({ error: { name: 'AuthRetryableFetchError', message: 'x' } });
+    await signOutUser();
+    expect(await AsyncStorage.getItem('sb-test-auth-token')).toBeNull();
+  });
 
   it('throws when signOut errors', async () => {
     (supabase.auth.signOut as jest.Mock).mockResolvedValue({ error: new Error('boom') });
