@@ -34,7 +34,7 @@ export default function DetectedScreen() {
   const recentExpenses = useRecentExpenses();
   // Last category per merchant, from the last 90 days of saved transactions.
   const since = useMemo(() => new Date(Date.now() - 90 * 86400000).toISOString(), []);
-  const history = useTransactions({ from: since });
+  const history = useTransactions({ from: since }, 'history');
   const merchantCategories = useMemo(() => lastCategoryByMerchant(history.data ?? []), [history.data]);
   const categoryFor = (d: PendingDetection) => (d.direction === 'debit' ? merchantCategories.get(d.merchant.trim().toLowerCase()) ?? '' : '');
   const bills = useBills();

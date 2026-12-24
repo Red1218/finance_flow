@@ -29,11 +29,13 @@ export function usePreferences() {
 
 // Supabase rows plus anything saved offline that hasn't uploaded yet, so
 // totals include it straight away. Searches aren't saved for offline.
-export function useTransactions(params: TransactionFilter = {}) {
+// A range that moves every day needs a fixed `saveAs` name, or each day (or
+// each visit) leaves another copy on the phone until its storage is full.
+export function useTransactions(params: TransactionFilter = {}, saveAs = `${params.from ?? ''}:${params.to ?? ''}`) {
   const server = useLiveQuery(
     () => getTransactions(params),
     [params.from, params.to, params.search],
-    params.search ? undefined : `transactions:${params.from ?? ''}:${params.to ?? ''}`
+    params.search ? undefined : `transactions:${saveAs}`
   );
   const queued = useLiveQuery(() => getQueuedTransactions(params), [params.from, params.to, params.search]);
   const data = useMemo(() => {
@@ -52,16 +54,10 @@ export function useTransactions(params: TransactionFilter = {}) {
   return { ...server, data, refetch };
 }
 
-// Expenses since the start of the day 30 days ago — what a "Paid back for"
-// picker offers. Day-aligned so the offline copy is found all day.
+// Expenses from the last 30 days — what a "Paid back for" picker offers.
 export function useRecentExpenses() {
-  const from = useMemo(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - 30);
-    return d.toISOString();
-  }, []);
-  const recent = useTransactions({ from });
+  const from = useMemo(() => new Date(Date.now() - 30 * 86400000).toISOString(), []);
+  const recent = useTransactions({ from }, 'recent');
   return useMemo(() => (recent.data ?? []).filter((t) => t.type === 'EXPENSE' && !t.pending), [recent.data]);
 }
 
