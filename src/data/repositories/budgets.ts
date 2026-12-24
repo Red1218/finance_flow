@@ -19,24 +19,18 @@ export interface SetBudgetInput {
   end_date: string;
 }
 
-// Replaces whatever budget is currently active for this category (or the
-// overall budget when category_id is null) with a new one — matching the
-// archive-then-insert pattern already used by this schema's period rows.
+// Changes the active budget for this category (or the overall one when
+// category_id is null) in place, or adds the first. One write either way, so a
+// dropped connection can't remove the old limit without saving the new one.
 export async function setBudget(input: SetBudgetInput): Promise<Budget> {
+  const update = supabase.from('budgets').update({ amount: input.amount }).is('archived_at', null);
+  const { data: updated, error: updateError } = await (
+    input.category_id === null ? update.is('category_id', null) : update.eq('category_id', input.category_id)
+  ).select('*');
+  if (updateError) throw updateError;
+  if (updated.length > 0) return updated[0] as Budget;
+
   const user_id = await currentUserId();
-
-  let existing = supabase.from('budgets').select('id').is('archived_at', null);
-  existing = input.category_id === null ? existing.is('category_id', null) : existing.eq('category_id', input.category_id);
-  const { data: currentRows, error: findError } = await existing;
-  if (findError) throw findError;
-  if (currentRows && currentRows.length > 0) {
-    const { error: archiveError } = await supabase
-      .from('budgets')
-      .update({ archived_at: new Date().toISOString() })
-      .in('id', currentRows.map((r) => r.id));
-    if (archiveError) throw archiveError;
-  }
-
   const { data, error } = await supabase
     .from('budgets')
     .insert({

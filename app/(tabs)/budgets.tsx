@@ -15,6 +15,7 @@ import { SelectModal } from '../../src/ui/SelectModal';
 import { FormModal } from '../../src/ui/FormModal';
 import { caps, colors, fonts, spacing, themed, withAlpha } from '../../src/theme/tokens';
 import { useAuth } from '../../src/data/AuthContext';
+import { showSaveError } from '../../src/ui/showSaveError';
 import { SignInPrompt } from '../../src/ui/SignInPrompt';
 import { useToday } from '../../src/hooks/useToday';
 
@@ -100,14 +101,21 @@ export default function Budgets() {
       });
       setAddOpen(false);
       refetch();
+    } catch (e) {
+      showSaveError(e);
     } finally {
       setSaving(false);
     }
   };
 
   const saveOverall = async (amount: number) => {
-    await setBudget({ category_id: null, amount, currency_code: 'INR', start_date: from, end_date: to });
-    refetch();
+    try {
+      await setBudget({ category_id: null, amount, currency_code: 'INR', start_date: from, end_date: to });
+      setOverallEditOpen(false);
+      refetch();
+    } catch (e) {
+      showSaveError(e);
+    }
   };
 
   const [overallEditOpen, setOverallEditOpen] = useState(false);
@@ -247,10 +255,7 @@ export default function Budgets() {
             title="Save"
             onPress={async () => {
               const amount = parseFloat(overallAmount) || 0;
-              if (amount > 0) {
-                await saveOverall(amount);
-                setOverallEditOpen(false);
-              }
+              if (amount > 0) await saveOverall(amount);
             }}
             block
           />

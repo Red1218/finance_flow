@@ -52,7 +52,9 @@ export async function checkBudgetAlerts(tx: Pick<Transaction, 'type' | 'category
       try {
         const spend = budget.category_id === null ? totalSpend : categorySpend;
         const { pct } = budgetProgress(spend, toNumber(budget.amount));
-        const lastAlerted = await getLastAlertedThreshold(budget.id, period);
+        // The amount is part of the key so a changed limit alerts afresh.
+        const alertId = `${budget.id}:${toNumber(budget.amount)}`;
+        const lastAlerted = await getLastAlertedThreshold(alertId, period);
         const threshold = nextAlertThreshold(pct, lastAlerted);
         if (threshold === null) continue;
 
@@ -75,7 +77,7 @@ export async function checkBudgetAlerts(tx: Pick<Transaction, 'type' | 'category
           // (a bare `null` trigger falls back to expo-notifications' own channel).
           trigger: { channelId: 'default' },
         });
-        await setLastAlertedThreshold(budget.id, period, threshold);
+        await setLastAlertedThreshold(alertId, period, threshold);
       } catch (e) {
         console.warn('Budget alert failed for budget', budget.id, e);
       }

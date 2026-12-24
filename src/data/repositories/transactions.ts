@@ -57,14 +57,26 @@ export interface UpdateTransferPairInput {
   toAccountId: string;
 }
 
+// Supabase returns at most 1000 rows per request and doesn't say when it cut
+// some off, which would quietly make balances wrong.
+const PAGE = 1000;
+
 export async function listTransactions(filter: TransactionFilter = {}): Promise<Transaction[]> {
-  let query = supabase.from('transactions').select('*').is('archived_at', null);
-  if (filter.from) query = query.gte('occurred_at', filter.from);
-  if (filter.to) query = query.lt('occurred_at', filter.to);
-  if (filter.search) query = query.ilike('description', `%${filter.search}%`);
-  const { data, error } = await query.order('occurred_at', { ascending: false });
-  if (error) throw error;
-  return data as Transaction[];
+  const rows: Transaction[] = [];
+  for (;;) {
+    let query = supabase.from('transactions').select('*').is('archived_at', null);
+    if (filter.from) query = query.gte('occurred_at', filter.from);
+    if (filter.to) query = query.lt('occurred_at', filter.to);
+    if (filter.search) query = query.ilike('description', `%${filter.search}%`);
+    // The id settles ties, so no row is skipped or repeated between pages.
+    const { data, error } = await query
+      .order('occurred_at', { ascending: false })
+      .order('id')
+      .range(rows.length, rows.length + PAGE - 1);
+    if (error) throw error;
+    rows.push(...(data as Transaction[]));
+    if (data.length < PAGE) return rows;
+  }
 }
 
 export async function getTransaction(id: string): Promise<Transaction | null> {

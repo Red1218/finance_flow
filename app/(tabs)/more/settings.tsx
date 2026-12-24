@@ -5,6 +5,7 @@ import { usePreferences } from '../../../src/hooks/queries';
 import { firstLoad } from '../../../src/hooks/useLiveQuery';
 import { updatePreferences } from '../../../src/data/repositories/preferences';
 import { useAuth } from '../../../src/data/AuthContext';
+import { showSaveError } from '../../../src/ui/showSaveError';
 import { getConnection } from '../../../src/data/offline';
 import { requestSmsPermission, requestReadSmsPermission } from '../../../src/data/native/smsListener';
 import { importPastSms } from '../../../src/data/importPastSms';
@@ -55,16 +56,22 @@ export default function Settings() {
     }
   };
 
-  const setPref = async (patch: Parameters<typeof updatePreferences>[0]) => {
-    await updatePreferences(patch);
+  // False when it didn't save, so the caller doesn't change the phone's side.
+  const setPref = async (patch: Parameters<typeof updatePreferences>[0]): Promise<boolean> => {
+    try {
+      await updatePreferences(patch);
+    } catch (e) {
+      showSaveError(e);
+      return false;
+    }
     prefs.refetch();
+    return true;
   };
 
   const commitReminderTime = async (text: string) => {
     const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text.trim());
     if (!m) return;
-    await scheduleDailyReminder(Number(m[1]), Number(m[2]));
-    await setPref({ reminder_time: text.trim() });
+    if (await setPref({ reminder_time: text.trim() })) await scheduleDailyReminder(Number(m[1]), Number(m[2]));
   };
 
   const alertsEnabled = !!prefs.data?.budget_alerts_enabled;
@@ -160,11 +167,11 @@ export default function Settings() {
                       const seed = prefs.data?.reminder_time ?? '20:00';
                       const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(seed);
                       const [hour, minute] = m ? [Number(m[1]), Number(m[2])] : [20, 0];
-                      await scheduleDailyReminder(hour, minute);
-                      await setPref({ daily_reminder_enabled: true, reminder_time: m ? seed : '20:00' });
-                    } else {
+                      if (await setPref({ daily_reminder_enabled: true, reminder_time: m ? seed : '20:00' })) {
+                        await scheduleDailyReminder(hour, minute);
+                      }
+                    } else if (await setPref({ daily_reminder_enabled: false })) {
                       await cancelDailyReminder();
-                      await setPref({ daily_reminder_enabled: false });
                     }
                   }}
                 />
@@ -201,7 +208,7 @@ export default function Settings() {
                         const granted = await requestSmsPermission();
                         if (!granted) return;
                       }
-                      await setPref({ sms_detection_enabled: v });
+                      if (!(await setPref({ sms_detection_enabled: v }))) return;
                       // Local mirror: the bootstrap hook runs before any session
                       // exists, so this — not the Supabase preference — is what
                       // actually stops detection when the toggle goes off.

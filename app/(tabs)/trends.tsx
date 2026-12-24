@@ -21,7 +21,7 @@ export default function Trends() {
   const { session } = useAuth();
   const rangeStart = useMemo(() => new Date(today.getFullYear(), today.getMonth() - (MONTHS_BACK - 1), 1), [today]);
 
-  const tx = useTransactions({ from: rangeStart.toISOString() });
+  const tx = useTransactions({ from: rangeStart.toISOString() }, 'trends');
   const budgets = useBudgets();
   const categories = useCategories();
   const prefs = usePreferences();

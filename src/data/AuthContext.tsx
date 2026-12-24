@@ -13,6 +13,7 @@ import {
   readSavedSession,
 } from './repositories/auth';
 import { clearQueued } from './repositories/outbox';
+import { clearDetections } from './repositories/pendingDetections';
 import { clearCache, markOffline } from './offline';
 
 export type AuthStatus = 'initializing' | 'authenticated' | 'signedOut' | 'error';
@@ -118,8 +119,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     await signOutUser();
-    // Saved copies and unsent entries belong to this account, not the next one.
-    await Promise.all([clearCache(), clearQueued()]);
+    // Saved copies, unsent entries and detected SMS belong to this account, not the next one.
+    await Promise.all([clearCache(), clearQueued(), clearDetections()]);
     // Every account is now real and recoverable by signing back in — unlike
     // the old anonymous case, there is nothing to re-bootstrap after
     // signing out. Going straight to signedOut (instead of re-running the

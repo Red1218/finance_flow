@@ -104,6 +104,14 @@ export async function readCache<T>(key: string): Promise<T | null> {
   }
 }
 
+// Earlier versions saved a new dated copy ("transactions:<from>:") on every
+// Detected visit and never removed it. Nothing reads those names any more.
+export async function removeDatedCopies(): Promise<void> {
+  const dated = new RegExp(`^${CACHE_PREFIX}transactions:\\d.*:$`);
+  await AsyncStorage.multiRemove((await AsyncStorage.getAllKeys()).filter((k) => dated.test(k)));
+}
+removeDatedCopies().catch(() => {});
+
 export function writeCache(key: string, value: unknown): void {
   AsyncStorage.setItem(CACHE_PREFIX + key, JSON.stringify(value)).catch(() => {});
 }

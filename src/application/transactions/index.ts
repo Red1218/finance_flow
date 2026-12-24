@@ -11,7 +11,7 @@ import { getPreferences } from '../../data/repositories/preferences';
 import { enqueue, listQueued, markQueuedFailed, removeQueued, setQueuedBill, type QueuedTransaction } from '../../data/repositories/outbox';
 import { markBillPaidById } from '../../data/repositories/bills';
 import { getConnection, isNetworkError, markOffline, markOnline, notifySynced, uuid } from '../../data/offline';
-import { TransferPairCorruptError, validateAmount, validateDifferentAccounts } from '../../domain/transactionRules';
+import { InvalidAmountError, TransferPairCorruptError, validateAmount, validateDifferentAccounts } from '../../domain/transactionRules';
 import {
   AccountNotFoundError,
   ArchivedAccountError,
@@ -125,9 +125,17 @@ export const discardQueuedTransaction = removeQueued;
 
 let flushing: Promise<void> | null = null;
 
+// True only when trying again can't help: the app's own rules, or Postgres
+// rejecting the data (22), a constraint (23), access rules (42) or a trigger
+// (P0001). Anything else (server fault, expired sign-in) may pass later.
+function isRefusal(e: unknown): boolean {
+  if (e instanceof ArchivedAccountError || e instanceof InvalidAmountError) return true;
+  return /^(22|23|42)...$|^P0001$/.test((e as { code?: string } | null)?.code ?? '');
+}
+
 // Uploads what was saved offline, oldest first. Stops at the first
-// connection failure; an entry Supabase refuses is marked and skipped so it
-// can't block the rest.
+// connection failure; an entry Supabase refuses is marked, and one that hit a
+// server fault waits for the next round, so neither blocks the rest.
 export function flushOutbox(): Promise<void> {
   flushing ??= uploadQueued().finally(() => {
     flushing = null;
@@ -148,6 +156,7 @@ async function uploadQueued(): Promise<void> {
       }
       // 23505 = this id is already in Supabase: an earlier upload landed.
       if ((e as { code?: string }).code !== '23505') {
+        if (!isRefusal(e)) continue;
         await markQueuedFailed(q.input.id, (e as { message?: string }).message ?? String(e));
         continue;
       }

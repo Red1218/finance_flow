@@ -71,7 +71,7 @@ describe('checkBudgetAlerts', () => {
       },
       trigger: { channelId: 'default' },
     });
-    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b1', expect.any(String), 80);
+    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b1:1000', expect.any(String), 80);
   });
 
   it('fires a 100% "over budget" alert once spend crosses the limit', async () => {
@@ -85,7 +85,7 @@ describe('checkBudgetAlerts', () => {
       },
       trigger: { channelId: 'default' },
     });
-    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b1', expect.any(String), 100);
+    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b1:1000', expect.any(String), 100);
   });
 
   it('does not re-alert once the current threshold was already alerted', async () => {
@@ -104,8 +104,8 @@ describe('checkBudgetAlerts', () => {
     ]);
     await checkBudgetAlerts({ type: 'EXPENSE', category_id: 'cat-1' });
     // Overall: (500+1100)/2000 = 80% -> crosses. Category cat-1: 500/1000 = 50% -> doesn't.
-    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b2', expect.any(String), 80);
-    expect(setLastAlertedThreshold).not.toHaveBeenCalledWith('b1', expect.anything(), expect.anything());
+    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b2:2000', expect.any(String), 80);
+    expect(setLastAlertedThreshold).not.toHaveBeenCalledWith('b1:1000', expect.anything(), expect.anything());
   });
 
   it('ignores non-EXPENSE transactions when summing spend for the threshold check', async () => {
@@ -134,13 +134,13 @@ describe('checkBudgetAlerts', () => {
     jest.useFakeTimers().setSystemTime(new Date(2026, 8, 15));
     await checkBudgetAlerts({ type: 'EXPENSE', category_id: 'cat-1' });
     await checkBudgetAlerts({ type: 'EXPENSE', category_id: 'cat-1' });
-    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b1', '2026-09', 100);
+    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b1:1000', '2026-09', 100);
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1); // deduped within the period
 
     jest.setSystemTime(new Date(2026, 9, 3));
     await checkBudgetAlerts({ type: 'EXPENSE', category_id: 'cat-1' });
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
-    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b1', '2026-10', 100);
+    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b1:1000', '2026-10', 100);
     jest.useRealTimers();
   });
 
@@ -154,8 +154,8 @@ describe('checkBudgetAlerts', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     await checkBudgetAlerts({ type: 'EXPENSE', category_id: 'cat-1' });
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
-    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b2', expect.any(String), 100);
-    expect(setLastAlertedThreshold).not.toHaveBeenCalledWith('b1', expect.anything(), expect.anything());
+    expect(setLastAlertedThreshold).toHaveBeenCalledWith('b2:1000', expect.any(String), 100);
+    expect(setLastAlertedThreshold).not.toHaveBeenCalledWith('b1:1000', expect.anything(), expect.anything());
     warn.mockRestore();
   });
 

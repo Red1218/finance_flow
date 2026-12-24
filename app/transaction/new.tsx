@@ -9,7 +9,7 @@ import { removeDetection } from '../../src/data/repositories/pendingDetections';
 import { markBillPaidById } from '../../src/data/repositories/bills';
 import { checkBudgetAlerts } from '../../src/notifications/checkBudgetAlerts';
 import { combineLocalDateWithCurrentTime, parseDateInput, toDateInput } from '../../src/domain/dateRange';
-import { transactionErrorMessage } from '../../src/ui/errorMessages';
+import { transactionErrorMessage, transferErrorMessage } from '../../src/ui/errorMessages';
 import { Body, Button, Chip, Input, K, Seg } from '../../src/ui/primitives';
 import { accountLabel, expenseOptionLabel } from '../../src/domain/transactionView';
 import { DatePickerField } from '../../src/ui/DatePickerField';
@@ -180,7 +180,7 @@ export default function NewTransaction() {
       setSaved(true);
       setTimeout(() => router.back(), 450);
     } catch (e) {
-      setError(transactionErrorMessage(e));
+      setError(kind === 'Transfer' ? transferErrorMessage(e) : transactionErrorMessage(e));
       setSaving(false);
     }
   };
