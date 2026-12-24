@@ -324,4 +324,19 @@ describe('DetectedScreen', () => {
     expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ amount: 150, type: 'EXPENSE' }));
     expect(removeDetection).not.toHaveBeenCalledWith('KOTAKB-CCPAY:2');
   });
+
+  it('leaves out an SMS with no known account instead of guessing one', async () => {
+    const autopay = { ...sampleDetection2, id: 'AXISBK-AP:1', dedupKey: 'AXISBK-AP:1', accountLast4: '', bankLabel: 'Axis', merchant: 'NETFLIX' };
+    (listDetections as jest.Mock).mockResolvedValue([sampleDetection, autopay]);
+    const { findByText } = render(<DetectedScreen />);
+
+    fireEvent(await findByText('GUNREDDY RAMANUJA RE'), 'longPress');
+    await userEvent.press(await findByText('NETFLIX'));
+    await userEvent.press(await findByText('Assign category'));
+    await userEvent.press(await findByText('Groceries'));
+
+    expect(await findByText(/account isn't clear/)).toBeTruthy();
+    expect(createTransaction).toHaveBeenCalledTimes(1);
+    expect(removeDetection).not.toHaveBeenCalledWith('AXISBK-AP:1');
+  });
 });

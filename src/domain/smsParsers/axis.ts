@@ -86,7 +86,8 @@ export const axisParser: BankParser = {
         amount: amountNum,
         direction: 'credit',
         accountType: 'bank_account',
-        accountLast4: last4,
+        // This shape shows 6 digits; accounts store the last 4.
+        accountLast4: last4.slice(-4),
         bankLabel: 'Axis',
         merchant: 'Deposit',
         date: isoDate,

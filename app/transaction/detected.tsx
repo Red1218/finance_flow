@@ -172,21 +172,21 @@ export default function DetectedScreen() {
   const handleAssignCategory = async (categoryId: string) => {
     setAssigning(true);
     setAssignError(null);
-    const noAccountMessage = 'No account to assign these to — add an account first.';
     const selected = items.filter((d) => selectedIds.has(d.id));
     // A card payment would save as Income on the card; it has to be opened and saved as a transfer.
-    const targets = selected.filter((d) => !isCardPayment(d));
-    const leftOut = selected.length - targets.length;
+    const notCardPayments = selected.filter((d) => !isCardPayment(d));
+    // An SMS whose account can't be told (AutoPay names none) is opened so the user picks it.
+    const targets = notCardPayments.flatMap((detection) => {
+      const accountId = matchDetectionToAccount(detection, accounts.data ?? []);
+      return accountId ? [{ detection, accountId }] : [];
+    });
+    const leftOut = [
+      notCardPayments.length < selected.length && 'Card payments were left out: open them to save as a transfer.',
+      targets.length < notCardPayments.length && "Some were left out because their account isn't clear: open them to pick it.",
+    ].filter(Boolean);
     try {
       let createdExpense = false;
-      for (const detection of targets) {
-        const accountId =
-          matchDetectionToAccount(detection, accounts.data ?? []) ??
-          accounts.data?.find((a) => a.is_default)?.id ??
-          accounts.data?.[0]?.id ??
-          null;
-        if (!accountId) throw new Error(noAccountMessage);
-
+      for (const { detection, accountId } of targets) {
         const type = detection.direction === 'credit' ? 'INCOME' : 'EXPENSE';
         await createTransaction({
           accountId,
@@ -217,9 +217,9 @@ export default function DetectedScreen() {
       if (createdExpense) checkBudgetAlerts({ type: 'EXPENSE', category_id: categoryId });
       setSelectMode(false);
       setSelectedIds(new Set());
-      if (leftOut > 0) setAssignError('Card payments were left out: open them to save as a transfer.');
+      if (leftOut.length > 0) setAssignError(leftOut.join(' '));
     } catch (e) {
-      setAssignError(e instanceof Error && e.message === noAccountMessage ? noAccountMessage : transactionErrorMessage(e));
+      setAssignError(transactionErrorMessage(e));
     } finally {
       setAssigning(false);
       detections.refetch();

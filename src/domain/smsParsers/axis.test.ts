@@ -59,7 +59,7 @@ describe('axisParser', () => {
       amount: 500,
       direction: 'credit',
       accountType: 'bank_account',
-      accountLast4: '771994',
+      accountLast4: '1994',
       bankLabel: 'Axis',
       merchant: 'Deposit',
       date: '2026-02-09',
