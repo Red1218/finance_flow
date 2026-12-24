@@ -6,6 +6,7 @@
 // Metro/Android build. Tests for app/ screens live here instead.
 import React from 'react';
 import { Alert, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { render, screen, userEvent, fireEvent, waitFor } from '@testing-library/react-native';
 import Settings from '../../../app/(tabs)/more/settings';
 import { updatePreferences } from '../../data/repositories/preferences';
@@ -321,5 +322,18 @@ describe('Settings screen — Account section', () => {
     await waitFor(() => expect(alert).toHaveBeenCalledWith('Not saved', expect.stringContaining('offline')));
     expect(scheduleDailyReminder).not.toHaveBeenCalled();
     alert.mockRestore();
+  });
+
+  it('warns before signing out while detected SMS are waiting for review', async () => {
+    mockSession = { user: { email: 'a@b.com' } };
+    mockSignOut.mockClear();
+    await AsyncStorage.setItem('financeflow.pendingSmsDetections', '[{"id":"a"},{"id":"b"}]');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    render(<Settings />);
+    await userEvent.press(screen.getByText('Sign out'));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Sign out?', expect.stringContaining('2 detected transactions'), expect.anything()));
+    expect(mockSignOut).not.toHaveBeenCalled();
+    alert.mockRestore();
+    await AsyncStorage.clear();
   });
 });
