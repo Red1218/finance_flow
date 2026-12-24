@@ -45,6 +45,14 @@ export function transactionErrorMessage(error: unknown): string {
   return "Couldn't save — check your connection and try again";
 }
 
+// Unlike an expense, a transfer has no phone-made id, so one that saved just
+// before the connection dropped would be saved again by a second try.
+export function transferErrorMessage(error: unknown): string {
+  return isNetworkError(error)
+    ? 'The connection dropped, so this transfer may have saved. Check the Ledger before trying again.'
+    : transactionErrorMessage(error);
+}
+
 export function authErrorMessage(error: unknown): string {
   if (error instanceof InvalidEmailError) return 'Enter a valid email address';
   if (error instanceof EmailAlreadyRegisteredError) return 'This email already has an account — sign in instead';

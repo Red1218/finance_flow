@@ -1,4 +1,4 @@
-import { authErrorMessage } from './errorMessages';
+import { authErrorMessage, transferErrorMessage } from './errorMessages';
 import {
   InvalidEmailError,
   EmailAlreadyRegisteredError,
@@ -11,7 +11,8 @@ import {
   InvalidRecoveryLinkError,
   AuthNetworkError,
 } from '../data/repositories/authErrors';
-import { TransactionNotFoundError } from '../application/transactions/errors';
+import { PersistenceError, TransactionNotFoundError } from '../application/transactions/errors';
+import { SameAccountTransferError } from '../domain/transactionRules';
 
 describe('authErrorMessage', () => {
   it('maps each typed error to its message', () => {
@@ -45,5 +46,12 @@ describe('field-style error classes', () => {
     expect(e.message).toBe("That transaction couldn't be found");
     expect(e.name).toBe('TransactionNotFoundError');
     expect(new InvalidEmailError().message).toBe('Invalid email address');
+  });
+});
+
+describe('transferErrorMessage', () => {
+  it('warns that a transfer cut off by the connection may already have saved', () => {
+    expect(transferErrorMessage(new PersistenceError('AbortError: Aborted'))).toMatch(/may have saved/);
+    expect(transferErrorMessage(new SameAccountTransferError())).toBe('Choose two different accounts');
   });
 });
