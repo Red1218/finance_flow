@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useCategories, useBudgets, useTransactions, usePreferences } from '../../../src/hooks/queries';
 import { firstLoad } from '../../../src/hooks/useLiveQuery';
 import { createCategory, deleteCategory } from '../../../src/data/repositories/categories';
@@ -9,6 +9,7 @@ import { Button, IconButton, Input, K, Muted, Rise } from '../../../src/ui/primi
 import { Shake, Skeleton } from '../../../src/ui/motion';
 import { caps, colors, fonts, spacing, themed } from '../../../src/theme/tokens';
 import { useAuth } from '../../../src/data/AuthContext';
+import { showSaveError } from '../../../src/ui/showSaveError';
 import { SignInPrompt } from '../../../src/ui/SignInPrompt';
 import { useToday } from '../../../src/hooks/useToday';
 
@@ -77,13 +78,19 @@ export default function Categories() {
     setSaving(true);
     try {
       const category = await createCategory(trimmed);
-      const parsedLimit = parseFloat(limit) || 0;
-      if (parsedLimit > 0) {
-        await setBudget({ category_id: category.id, amount: parsedLimit, currency_code: 'INR', start_date: from, end_date: to });
-      }
+      // Cleared here, not after the budget: if that fails, a second tap must not add the category again.
       setName('');
       setLimit('');
       refetch();
+      const parsedLimit = parseFloat(limit) || 0;
+      if (parsedLimit > 0) {
+        await setBudget({ category_id: category.id, amount: parsedLimit, currency_code: 'INR', start_date: from, end_date: to }).catch(() =>
+          Alert.alert('Budget not saved', `${trimmed} was added without its budget. Set it from the Budgets tab.`)
+        );
+        refetch();
+      }
+    } catch (e) {
+      showSaveError(e);
     } finally {
       setSaving(false);
     }

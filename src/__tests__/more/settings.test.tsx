@@ -5,7 +5,7 @@
 // @testing-library/react-native into the shipped app and breaking the
 // Metro/Android build. Tests for app/ screens live here instead.
 import React from 'react';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { render, screen, userEvent, fireEvent, waitFor } from '@testing-library/react-native';
 import Settings from '../../../app/(tabs)/more/settings';
 import { updatePreferences } from '../../data/repositories/preferences';
@@ -308,5 +308,18 @@ describe('Settings screen — Account section', () => {
     const { getByPlaceholderText } = render(<Settings />);
     fireEvent.changeText(getByPlaceholderText('HH:MM'), '7:4');
     expect(scheduleDailyReminder).not.toHaveBeenCalled();
+  });
+
+  it('says so when a setting does not save, and leaves the reminder as it was', async () => {
+    mockSession = { user: { email: 'a@b.com' } };
+    mockPrefsData.daily_reminder_enabled = true;
+    mockPrefsData.reminder_time = '20:00';
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    (updatePreferences as jest.Mock).mockRejectedValueOnce({ message: 'TypeError: Network request failed' });
+    const { getByPlaceholderText } = render(<Settings />);
+    fireEvent.changeText(getByPlaceholderText('HH:MM'), '07:45');
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Not saved', expect.stringContaining('offline')));
+    expect(scheduleDailyReminder).not.toHaveBeenCalled();
+    alert.mockRestore();
   });
 });

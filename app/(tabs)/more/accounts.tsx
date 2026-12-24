@@ -13,6 +13,7 @@ import { Odometer, Skeleton } from '../../../src/ui/motion';
 import { FormModal } from '../../../src/ui/FormModal';
 import { colors, fonts, spacing, themed } from '../../../src/theme/tokens';
 import { useAuth } from '../../../src/data/AuthContext';
+import { showSaveError } from '../../../src/ui/showSaveError';
 import { SignInPrompt } from '../../../src/ui/SignInPrompt';
 import { useToday } from '../../../src/hooks/useToday';
 
@@ -104,6 +105,8 @@ export default function Accounts() {
       else await createAccount({ ...fields, type, currency_code: 'INR' });
       setAddOpen(false);
       refetch();
+    } catch (e) {
+      showSaveError(e);
     } finally {
       setSaving(false);
     }

@@ -1,5 +1,8 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { createCategory } from '../../data/repositories/categories';
+import { setBudget } from '../../data/repositories/budgets';
 import Categories from '../../../app/(tabs)/more/categories';
 
 type Query = { data: unknown; loading: boolean; error: string | null; refetch: () => void };
@@ -40,5 +43,19 @@ describe('Categories', () => {
     mockCategories = { data: null, loading: false, error: 'network down', refetch: jest.fn() };
     render(<Categories />);
     expect(screen.getByText(/Couldn.t load/)).toBeTruthy();
+  });
+
+  it('says so when the category saved but its budget did not, and clears the form so it is not added twice', async () => {
+    mockCategories = loaded([]);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    (createCategory as jest.Mock).mockResolvedValue({ id: 'c1' });
+    (setBudget as jest.Mock).mockRejectedValue({ message: 'TypeError: Network request failed' });
+    render(<Categories />);
+    fireEvent.changeText(screen.getByPlaceholderText('Name, e.g. Pets'), 'Pets');
+    fireEvent.changeText(screen.getByPlaceholderText('₹ budget'), '500');
+    await userEvent.press(screen.getByText('Add category'));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Budget not saved', expect.stringContaining('Pets')));
+    expect(screen.getByPlaceholderText('Name, e.g. Pets').props.value).toBe('');
+    alert.mockRestore();
   });
 });
