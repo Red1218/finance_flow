@@ -99,3 +99,15 @@ it('marks a bill paid only after the offline expense paying it uploads', async (
   expect(markBillPaidById).toHaveBeenCalledWith('bill-1');
   expect(await listQueued()).toEqual([]);
 });
+
+it('tries an entry again later after a server fault, instead of marking it refused', async () => {
+  mocked(getPreferences).mockRejectedValueOnce(offline);
+  await createTransaction(input);
+  mocked(repo.createTransaction).mockImplementationOnce(async () => {
+    throw { message: 'upstream connect error', code: '' };
+  });
+  await flushOutbox();
+  expect((await listQueued()).map((q) => q.error)).toEqual([undefined]);
+  await flushOutbox();
+  expect(await listQueued()).toEqual([]);
+});
